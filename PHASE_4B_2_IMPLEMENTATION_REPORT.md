@@ -2,8 +2,12 @@
 
 - 实施规范：UI-PHASE-4B-2 v1.0
 - 基线 Commit：`0d1d6653c099a151b0dc846da4e935038bd4a426`（`feat(web): 完成 Phase 4B-1 任务详情页重构`）
+- Phase 4B-2 实施 Commit：`60217cc5680c0a76c0ad90a4e0570e7895d2d065`（`feat(web): 完成 Phase 4B-2 阶段详情页重构`）
+- Phase 4B-2 最终修正 Commit：`a1eb073f65340113cc7c9225b6ab0b4d3607544e`（`fix(web): 修复阶段执行情况错误状态与空状态同时显示`）
 - 实施日期：2026-12-22
-- 当前状态：代码实施与测试完成，**未执行 Commit / Push / Reset / Clean / 切换分支**，等待独立源码审查与阶段验收。
+- 最终状态：Phase 4B-2 已完成实施、独立源码审查与审查问题修正；两个 Commit 均已提交并 Push 至 `main`，当前最新 HEAD 为 `a1eb073f65340113cc7c9225b6ab0b4d3607544e`；独立源码审查结论为 **PASS WITH CONDITIONS**，最新代码与指定测试验证均已通过。GitHub 当前未返回这两个提交对应的 CI 状态检查或 Push workflow 运行记录。
+
+> 说明：本报告中的“原始 Phase 4B-2 实施阶段”证据指 `60217cc` 提交时的实施与测试结果；“最终修正后”证据指 `a1eb073` 提交后重新执行的检查结果。两者在文中明确区分，未将历史结果表述为本次重跑结果。
 
 ---
 
@@ -29,21 +33,16 @@
 
 ## 2. 修改文件清单
 
-已修改（tracked）：
+已提交（Phase 4B-2 实施提交 `60217cc`；其中 `PhaseDetailView.spec.ts` 与 `PhaseExecutionOverview.vue` 也在最终修正提交 `a1eb073` 中更新）：
 
 | 文件 | 说明 |
 |---|---|
 | `packages/schemas/src/index.ts` | `executionQuerySchema` 新增 `snapshotPhaseId: idSchema.optional()` |
 | `apps/server/src/repositories/execution-repository.ts` | `listJoined()` 新增基于 `json_extract(task_snapshot_json, '$.phaseId')` 的精确过滤 |
 | `apps/web/src/modules/phases/PhaseDetailView.vue` | PhaseDetail 重构：P/T/R 独立加载、竞态保护、goalId 纠正、统计口径、操作门禁、文案与 routes helper |
-
-新增（untracked）：
-
-| 文件 | 说明 |
-|---|---|
 | `apps/server/test/09-phase-execution-snapshot.test.ts` | 后端 B1–B15 共 15 项测试（真实数据库 + 真实 Working Plan 迁移流程） |
-| `apps/web/src/modules/phases/components/PhaseExecutionOverview.vue` | Phase 模块局部展示组件（四区块：最近行动 / 最近受阻 / 待确认 / 当前任务最近记录），非全局共享组件 |
-| `apps/web/src/modules/phases/PhaseDetailView.spec.ts` | 前端 F1–F30、F24 五状态、分页专项 P1–P10 共 44 项测试 |
+| `apps/web/src/modules/phases/components/PhaseExecutionOverview.vue` | Phase 模块局部展示组件（四区块：最近行动 / 最近受阻 / 待确认 / 当前任务最近记录），非全局共享组件；最终修正提交中调整三区块错误/加载/成功互斥渲染 |
+| `apps/web/src/modules/phases/PhaseDetailView.spec.ts` | 前端 F1–F30、F24 五状态、分页专项 P1–P10，以及最终修正新增的 F10b–F10e，共 48 项测试 |
 | `tests/e2e/phase-detail.spec.ts` | 独立 PhaseDetail E2E：场景一至十二（场景七拆为 2 个测试）+ 五视口检查，共 14 项 |
 | `docs/frontend/PHASE_4B_2_IMPLEMENTATION_REPORT.md` | 本报告（`docs/` 被 `.gitignore` 忽略，不进入 git 状态） |
 
@@ -267,13 +266,15 @@ E2E 五视口真实浏览器检查（`tests/e2e/phase-detail.spec.ts` 最后一�
 - 打开验收弹窗：`.modal-panel` 完整位于视口内、无横向溢出、`.modal-body` 计算样式 `overflow-y` 为 `auto`/`scroll`；390 / 375 窄屏下 `scrollHeight > clientHeight` 且实际设置 `scrollTop` 后可滚动（`scrollTop > 0`）；
 - 弹窗可正常关闭。
 
-结论：五视口检查全部通过（该 E2E 测试在 PhaseDetail 专项与全量回归中均通过）。未额外保存截图文件；真实浏览器 E2E 断言结果即为视觉/响应式证据。
+结论：五视口检查全部通过（该 E2E 测试在最终修正后的 PhaseDetail 专项中重新执行通过；原始实施阶段的全量回归中亦通过）。未额外保存截图文件；真实浏览器 E2E 断言结果即为视觉/响应式证据。
 
 ---
 
-## 18. 后端测试结果
+## 18. 后端测试结果（原始 Phase 4B-2 实施阶段历史证据）
 
-实际命令与结果：
+> 以下结果来自原始 Phase 4B-2 实施阶段（`60217cc`）。最终修正提交 `a1eb073` 仅修改 Web 前端组件与前端单测，未修改任何后端源码或后端测试，因此**本次最终修正后没有重新执行后端全量测试**；以下数字为实施阶段历史执行结果，不是本次重跑结果。
+
+实际命令与结果（原始实施阶段）：
 
 ```bash
 pnpm --filter @actionos/server exec vitest run test/09-phase-execution-snapshot.test.ts
@@ -288,78 +289,154 @@ pnpm --filter @actionos/server test
 
 ---
 
-## 19. 前端测试结果
+## 19. 前端测试结果（最终修正后最新结果）
 
-实际命令与结果：
+最终修正提交 `a1eb073` 之后重新执行的实际命令与结果：
 
 ```bash
 pnpm --filter @actionos/web exec vitest run src/modules/phases/PhaseDetailView.spec.ts
-# 44 passed (44)
+# 1 test file passed
+# 48 tests passed
+# Exit Code: 0
 
 pnpm --filter @actionos/web test
 # Test Files  19 passed (19)
-# Tests       185 passed (185)
+# Tests       189 passed (189)
+# Exit Code: 0
 ```
 
-`PhaseDetailView.spec.ts` 覆盖：F1–F23、F24 五状态、F25–F30、分页专项 P1–P10（T 单页/多页/任意页失败/重试完整重载、R 各区块筛选参数、R total 来自过滤总数、多页与旧响应不覆盖新路由、快速切换不混合 A/B、执行记录单页不超过 200、T 并发不超过 4）。
+说明：原始 Phase 4B-2 实施阶段（`60217cc`）记录的 PhaseDetail 专项为 44 项、Web 全量为 185 项；最终修正新增了 F10b、F10c、F10d、F10e 共 4 项测试，因此更新为 PhaseDetail 专项 **48 passed**、Web 全量 **189 passed**。
+
+`PhaseDetailView.spec.ts` 覆盖：F1–F23、F24 五状态、F25–F30、F10b–F10e（错误状态与空状态互斥）、分页专项 P1–P10（T 单页/多页/任意页失败/重试完整重载、R 各区块筛选参数、R total 来自过滤总数、多页与旧响应不覆盖新路由、快速切换不混合 A/B、执行记录单页不超过 200、T 并发不超过 4）。
 
 ---
 
-## 20. E2E 测试结果
+## 20. E2E 测试结果与质量检查
 
-实际命令与结果：
+### 20.1 PhaseDetail E2E（最终修正后重新执行）
 
 ```bash
 pnpm exec playwright test tests/e2e/phase-detail.spec.ts --trace=off --reporter=line --output=test-results-phase-detail
-# 14 passed (14)
+# Running 14 tests using 1 worker
+# 14 passed (18.4s)
+# Exit Code: 0
+```
 
+`phase-detail.spec.ts` 覆盖：场景一基本信息、场景二任务统计、场景三历史阶段归属（真实 Working Plan 迁移）、场景四最近行动排序与快照标题、场景五 0% 受阻过滤、场景六待确认总数与详情跳转、场景七 P/T 失败隔离（1 项）与三 R 区块失败隔离（1 项）、场景八 goalId 纠正、场景九请求竞态、场景十移出阶段门禁、场景十一验收 FAIL/PASS/重开流程、场景十二软删除、五视口检查。
+
+### 20.2 整个项目 E2E（原始实施阶段历史证据）
+
+```bash
 pnpm exec playwright test --trace=off --reporter=line --output=test-results-full
 # 41 passed (1.2m)
 ```
 
-`phase-detail.spec.ts` 覆盖：场景一基本信息、场景二任务统计、场景三历史阶段归属（真实 Working Plan 迁移）、场景四最近行动排序与快照标题、场景五 0% 受阻过滤、场景六待确认总数与详情跳转、场景七 P/T 失败隔离（1 项）与三 R 区块失败隔离（1 项）、场景八 goalId 纠正、场景九请求竞态、场景十移出阶段门禁、场景十一验收 FAIL/PASS/重开流程、场景十二软删除、五视口检查。全量 41 项（含既有 E2E 27 项）全部通过，无回归。
+说明：全量 41 项（含既有 E2E 27 项）全部通过、无回归的结果来自原始 Phase 4B-2 实施阶段。最终修正提交 `a1eb073` 未修改 E2E 源码，因此**本次最终修正后没有重新执行整个项目 E2E**，上述 41 项为历史执行结果，不是本次重跑结果。
 
-其他质量命令：
+### 20.3 最新质量检查结果（最终修正之后实际执行并通过）
 
 ```bash
-pnpm typecheck   # 4 个 workspace 包全部通过
-pnpm lint        # eslint . 通过，无输出
-pnpm build       # server tsup 构建 + web vite 构建通过
+pnpm typecheck
+# packages/shared typecheck: Done
+# packages/schemas typecheck: Done
+# apps/server typecheck: Done
+# apps/web typecheck: Done
+# Exit Code: 0
+
+pnpm lint
+# eslint .
+# 无错误输出
+# Exit Code: 0
+
+pnpm build
+# server tsup 构建成功
+# web vite 构建成功
+# Exit Code: 0
 ```
+
+汇总：PhaseDetail 前端专项单测 48 passed；Web 全量单测 189 passed；TypeScript 类型检查、ESLint、Build 全部通过（Exit Code 0）；PhaseDetail E2E 14 passed（18.4s，Exit Code 0）。
+
+---
+
+## Phase 4B-2 最终修正：错误状态与空状态互斥
+
+对应 Commit：`a1eb073f65340113cc7c9225b6ab0b4d3607544e`（`fix(web): 修复阶段执行情况错误状态与空状态同时显示`）。
+
+### 原问题
+
+最近行动、最近受阻和待确认三个区域中，错误提示与成功空状态的显示条件不完全互斥。当请求失败且没有 `requestId` 时，可能同时显示错误提示和空状态提示，造成用户误以为当前阶段没有记录。
+
+### 修正文件
+
+- `apps/web/src/modules/phases/components/PhaseExecutionOverview.vue`
+- `apps/web/src/modules/phases/PhaseDetailView.spec.ts`
+
+### 修正内容
+
+三个执行记录区域统一采用互斥状态：
+
+1. **error**：显示错误提示和可用的请求编号；
+2. **loading**：显示加载状态；
+3. **success**：显示执行记录或成功空状态。
+
+错误状态下不再显示成功空状态。待确认区域发生错误时，数量显示“待确认数量暂不可用”，不再错误显示 0。
+
+### 新增测试
+
+| 测试编号 | 测试内容 |
+|---|---|
+| F10b | 最近行动失败且没有 requestId |
+| F10c | 最近受阻失败且没有 requestId |
+| F10d | 待确认失败且没有 requestId |
+| F10e | 三个区块失败且均提供 requestId |
+
+前三项测试还验证了错误区块不影响其他正常区块，以及独立重试能够恢复正常。
 
 ---
 
 ## 21. Git 状态
 
-基线：`0d1d665 feat(web): 完成 Phase 4B-1 任务详情页重构`
+最终状态：
 
-```bash
-git status --short
- M apps/server/src/repositories/execution-repository.ts
- M apps/web/src/modules/phases/PhaseDetailView.vue
- M packages/schemas/src/index.ts
-?? apps/server/test/09-phase-execution-snapshot.test.ts
-?? apps/web/src/modules/phases/PhaseDetailView.spec.ts
-?? apps/web/src/modules/phases/components/
-?? tests/e2e/phase-detail.spec.ts
+```text
+代码仓库：ReAoid/ActionOS
+分支：main
+
+Phase 4B-1：
+0d1d6653c099a151b0dc846da4e935038bd4a426
+
+Phase 4B-2 实施：
+60217cc5680c0a76c0ad90a4e0570e7895d2d065
+
+Phase 4B-2 最终修正：
+a1eb073f65340113cc7c9225b6ab0b4d3607544e
+
+当前 main HEAD：
+a1eb073f65340113cc7c9225b6ab0b4d3607544e
 ```
 
-```bash
-git diff --stat
- .../src/repositories/execution-repository.ts       |   7 +
- apps/web/src/modules/phases/PhaseDetailView.vue    | 617 ++++++++++++++++++---
- packages/schemas/src/index.ts                      |   1 +
- 3 files changed, 558 insertions(+), 67 deletions(-)
-```
+两个阶段提交的文件变更范围：
 
-```bash
-git diff --name-status
-M	apps/server/src/repositories/execution-repository.ts
-M	apps/web/src/modules/phases/PhaseDetailView.vue
-M	packages/schemas/src/index.ts
-```
+Phase 4B-2 实施提交（`60217cc`）：
 
-说明：`docs/` 被 `.gitignore:37` 忽略，本报告不会出现在 `git status` 中；未执行任何 Commit / Push / Reset / Clean / 分支切换。建议提交信息：`feat(web): 完成 Phase 4B-2 阶段详情页重构`。
+- `apps/server/src/repositories/execution-repository.ts`
+- `apps/server/test/09-phase-execution-snapshot.test.ts`
+- `apps/web/src/modules/phases/PhaseDetailView.spec.ts`
+- `apps/web/src/modules/phases/PhaseDetailView.vue`
+- `apps/web/src/modules/phases/components/PhaseExecutionOverview.vue`
+- `packages/schemas/src/index.ts`
+- `tests/e2e/phase-detail.spec.ts`
+
+最终修正提交（`a1eb073`）：
+
+- `apps/web/src/modules/phases/PhaseDetailView.spec.ts`
+- `apps/web/src/modules/phases/components/PhaseExecutionOverview.vue`
+
+说明：
+
+- 两个 Commit 均已提交并 Push 至 GitHub `main`，最新提交 `a1eb073` 的父提交为 `60217cc`；
+- GitHub 当前未返回这两个提交对应的 CI 状态检查或 Push workflow 运行记录；**不能据此认为 CI 已通过**，仅表示暂无 CI 记录可引用；
+- `docs/` 被 `.gitignore:37` 忽略，本报告不会出现在 `git status` 中；本次报告更新未执行任何 Commit / Push / Reset / Clean / 分支切换。
 
 ---
 
@@ -373,7 +450,7 @@ M	packages/schemas/src/index.ts
 - `ContextBreadcrumb`、`RelatedObjectLinks`（留到 Phase 5）；
 - 全局共享组件抽取、全局设计系统调整（规范禁止）。
 
-当前代码尚未 Commit / Push（规范要求等待独立源码审查与阶段验收）。
+说明：Phase 4B-2 本身已完成实施、独立源码审查、审查问题修正，并已提交与 Push；上述事项属于规范范围外、按规范未做的内容。另：Phase 4B-1 的窄屏视觉回归遗留问题属于 Phase 4B 整体验收的遗留事项，不属于 Phase 4B-2 的未完成工作。
 
 ---
 
@@ -401,9 +478,22 @@ M	packages/schemas/src/index.ts
 
 ## 最终状态分类汇总
 
-| 类别 | 内容 |
+| 类别 | 最终状态 |
 |---|---|
-| 已实现且已测试通过 | 全部 15 项目标：`snapshotPhaseId` Schema + JSON 精确过滤；P/T/R 独立加载/错误/重试；T 多页并发 ≤ 4；R 三区块筛选与 `pagination.total`；任务统计口径；竞态保护；goalId 纠正；移出阶段门禁；软删除文案；验收历史文案；routes helper；后端 B1–B15、前端 F1–F30 + P1–P10、E2E 场景一至十二 + 五视口、typecheck / lint / build / 全量回归 |
-| 已实现但未测试 | 无 |
-| 未实现 | 无（规范范围外事项见第 22 节） |
-| 环境原因无法验证 | 无 |
+| PhaseDetail 主功能 | 已实现并通过源码审查 |
+| snapshotPhaseId | 已实现并通过后端专项测试 |
+| P/T/R 独立加载与错误隔离 | 已实现并通过测试 |
+| T 多页与并发控制 | 已实现并通过测试 |
+| 请求竞态保护 | 已实现并通过测试 |
+| 阶段任务统计 | 已实现并通过测试 |
+| 阶段操作门禁 | 已实现并通过测试 |
+| 错误状态与空状态互斥 | 已修正并通过新增测试 |
+| PhaseDetail 前端专项测试 | 48 passed |
+| Web 全量单元测试 | 189 passed |
+| PhaseDetail E2E | 14 passed |
+| Typecheck / Lint / Build | 全部通过 |
+| Git 提交与 Push | 已完成 |
+
+最终审查结论：`PASS WITH CONDITIONS`
+
+说明：Phase 4B-2 的代码实施、最终修正和指定测试均已完成。独立源码审查发现的问题已修正并通过针对性复查。GitHub 暂无 CI 状态记录。后端全量测试 104 项与整个项目 E2E 41 项为原始 Phase 4B-2 实施阶段的历史执行结果，本次最终修正未修改后端或 E2E 源码，未重新执行这两项；最新重新执行的证据为 PhaseDetail 专项 48 项、Web 全量 189 项、Typecheck、Lint、Build 与 PhaseDetail E2E 14 项。Phase 4B-1 的窄屏视觉回归遗留问题属于 Phase 4B 整体验收遗留事项，不计入 Phase 4B-2 未完成工作。
